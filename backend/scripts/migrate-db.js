@@ -29,16 +29,16 @@ db.connect((err) => {
       if (err) {
         // Ignore error if column already exists
         if (err.message.includes('Duplicate column')) {
-          console.log(`⚠️  Column already exists (statement ${index + 1})`);
+          console.log(`Column already exists (statement ${index + 1})`);
         } else {
-          console.error(`❌ Error executing alter query ${index}:`, err.message);
+          console.error(`Error executing alter query ${index}:`, err.message);
         }
       } else {
-        console.log(`✓ Alter statement ${index + 1} executed`);
+        console.log(`Alter statement ${index + 1} executed`);
       }
       completed++;
       if (completed === alterTableQueries.length) {
-        console.log('\n✅ Database schema updated successfully!');
+        console.log('\nDatabase schema updated successfully!');
         db.end();
         process.exit(0);
       }

@@ -7,35 +7,25 @@ const crypto = require('crypto');
 
 dotenv.config();
 
-// Initialize Razorpay
 let razorpay = null;
 
 if (!process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID === 'your_razorpay_key_id') {
-  console.warn('⚠️  WARNING: Razorpay credentials not configured!');
-  console.warn('Add these to your .env file:');
-  console.warn('  RAZORPAY_KEY_ID=your_actual_key_id');
-  console.warn('  RAZORPAY_KEY_SECRET=your_actual_key_secret');
+  console.warn('Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env');
 } else {
   razorpay = new Razorpay({
     key_id: process.env.RAZORPAY_KEY_ID,
     key_secret: process.env.RAZORPAY_KEY_SECRET,
   });
-  console.log('✅ Razorpay initialized successfully');
 }
 
 const app = express();
 app.use(cors());
-// Increase payload size limit to handle large image uploads (100MB)
+// Images are sent as base64 in the request body
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
 const ENTRY_SCAN_PRE_GRACE_MINUTES = 15;
 const ENTRY_SCAN_POST_GRACE_MINUTES = 60;
-
-app.use((req, res, next) => {
-  console.log('✅ Incoming request:', req.method, req.originalUrl);
-  next();
-});
 
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
@@ -56,8 +46,6 @@ db.connect((err) => {
   db.query('SET SESSION group_concat_max_len = 10000000', (groupErr) => {
     if (groupErr) {
       console.error('Error setting group_concat_max_len:', groupErr);
-    } else {
-      console.log('✅ group_concat_max_len set for image loading');
     }
   });
 
@@ -79,9 +67,9 @@ db.connect((err) => {
 
   db.query(createReviewsTable, (reviewErr) => {
     if (reviewErr) {
-      console.error('❌ Error creating reviews table:', reviewErr);
+      console.error('Error creating reviews table:', reviewErr);
     } else {
-      console.log('✅ Reviews table is ready');
+      console.log('Reviews table is ready');
     }
   });
 });
@@ -157,7 +145,7 @@ function extractQrPayload(payload) {
   return payload;
 }
 
-// 1. User Registration / KYC
+// User Registration / KYC
 app.post('/api/users/register', (req, res) => {
   const { phone_number, full_name, address, document_url, role, upi_id } = req.body;
   const nameParts = (full_name || 'User').split(' ');
@@ -178,7 +166,7 @@ app.post('/api/users/register', (req, res) => {
       const user = results[0];
       db.query('SELECT COUNT(*) AS reviewCount, ROUND(AVG(rating), 1) AS averageRating FROM reviews WHERE reviewee_id = ?', [user.id], (summaryErr, summaryResults) => {
         if (summaryErr) {
-          console.error('❌ Error fetching rating summary after registration:', summaryErr);
+          console.error('Error fetching rating summary after registration:', summaryErr);
           return res.status(500).json({ error: 'Database error' });
         }
         const summary = summaryResults[0] || { reviewCount: 0, averageRating: 0 };
@@ -195,31 +183,28 @@ app.post('/api/users/register', (req, res) => {
   });
 });
 
-// 2. Fetch User by Phone
+// Fetch User by Phone
 app.get('/api/users/:phone', (req, res) => {
   const phone = req.params.phone;
-  console.log(`\n👤 Login Request: phone = ${phone}`);
   
   const query = 'SELECT * FROM users WHERE phone_number = ?';
   db.query(query, [phone], (err, results) => {
     if (err) {
-      console.error('❌ Error fetching user:', err);
+      console.error('Error fetching user:', err);
       return res.status(500).json({ error: 'Database error' });
     }
     
     if (results.length === 0) {
-      console.log(`⚠️ User not found for phone: ${phone}`);
       return res.status(404).json({ error: 'User not found' });
     }
     
     const user = results[0];
     db.query('SELECT COUNT(*) AS reviewCount, ROUND(AVG(rating), 1) AS averageRating FROM reviews WHERE reviewee_id = ?', [user.id], (summaryErr, summaryResults) => {
       if (summaryErr) {
-        console.error('❌ Error fetching rating summary for user:', summaryErr);
+        console.error('Error fetching rating summary for user:', summaryErr);
         return res.status(500).json({ error: 'Database error' });
       }
       const summary = summaryResults[0] || { reviewCount: 0, averageRating: 0 };
-      console.log(`✅ User found: ID=${user.id}, Name=${user.first_name}, Role=${user.role}`);
       res.json({
         ...user,
         reviewCount: summary.reviewCount || 0,
@@ -229,7 +214,7 @@ app.get('/api/users/:phone', (req, res) => {
   });
 });
 
-// 2a. Submit a new review
+// Submit a new review
 app.post('/api/reviews', (req, res) => {
   const { reviewer_id, reviewee_id, booking_id, rating, comment } = req.body;
   const normalizedRating = parseInt(rating, 10);
@@ -250,7 +235,7 @@ app.post('/api/reviews', (req, res) => {
 
   db.query(bookingQuery, [booking_id], (bookingErr, bookingResults) => {
     if (bookingErr) {
-      console.error('❌ Error validating booking for review:', bookingErr);
+      console.error('Error validating booking for review:', bookingErr);
       return res.status(500).json({ error: 'Database error' });
     }
     if (bookingResults.length === 0) {
@@ -273,7 +258,7 @@ app.post('/api/reviews', (req, res) => {
     const insertReviewQuery = 'INSERT INTO reviews (booking_id, reviewer_id, reviewee_id, rating, comment) VALUES (?, ?, ?, ?, ?)';
     db.query(insertReviewQuery, [booking_id, reviewerId, revieweeId, normalizedRating, comment || null], (insertErr, insertResult) => {
       if (insertErr) {
-        console.error('❌ Error saving review:', insertErr);
+        console.error('Error saving review:', insertErr);
         if (insertErr.code === 'ER_DUP_ENTRY') {
           return res.status(409).json({ error: 'Review already submitted for this booking' });
         }
@@ -296,7 +281,7 @@ app.post('/api/reviews', (req, res) => {
   });
 });
 
-// 2b. Fetch reviews for a user
+// Fetch reviews for a user
 app.get('/api/users/:id/reviews', (req, res) => {
   const userId = parseInt(req.params.id, 10);
   if (isNaN(userId)) return res.status(400).json({ error: 'Invalid user ID' });
@@ -313,14 +298,14 @@ app.get('/api/users/:id/reviews', (req, res) => {
 
   db.query(query, [userId], (err, rows) => {
     if (err) {
-      console.error('❌ Error fetching reviews for user:', err);
+      console.error('Error fetching reviews for user:', err);
       return res.status(500).json({ error: 'Database error' });
     }
     res.json({ reviews: rows });
   });
 });
 
-// 3. List Parking Space
+// List Parking Space
 app.post('/api/parking/list', (req, res) => {
   try {
     const {
@@ -330,7 +315,6 @@ app.post('/api/parking/list', (req, res) => {
       upi_id
     } = req.body;
     
-    console.log('📝 Received parking data:', { owner_id, name, total_slots, amenities, features, imageCount: images?.length || 0 });
     
     // Validate required fields
     if (!owner_id || !name || !address || !total_slots) {
@@ -390,12 +374,11 @@ app.post('/api/parking/list', (req, res) => {
         [ownerId, name, description, address, lat, lng, slots, pricePerHour, minDuration, maxDuration, availability_status || 'available'], 
         (err, result) => {
           if (err) {
-            console.error('❌ Error creating parking space:', err);
+            console.error('Error creating parking space:', err);
             return res.status(500).json({ error: 'Database error', details: err.message });
           }
           
           const parkingId = result.insertId;
-          console.log('✅ Parking space created with ID:', parkingId);
 
           // If owner provided a UPI ID, update it on their profile
           if (upi_id && upi_id.trim()) {
@@ -419,17 +402,16 @@ app.post('/api/parking/list', (req, res) => {
       );
     }
   } catch (error) {
-    console.error('❌ Error in /api/parking/list:', error);
+    console.error('Error in /api/parking/list:', error);
     res.status(500).json({ error: 'Internal server error', details: error.message });
   }
 });
 
-// 3b. Update Owner Payment Details
+// Update Owner Payment Details
 app.post('/api/users/:id/payment-details', (req, res) => {
   const userId = req.params.id;
   const { upiId } = req.body;
 
-  console.log('📥 Update payment details request:', { userId, upiId });
 
   const query = `
     UPDATE users
@@ -507,7 +489,7 @@ function processImages(parkingId, images) {
   images.forEach((imageUrl, index) => {
     // Skip if image is too large (more than 1MB)
     if (imageUrl.length > 1048576) {
-      console.warn(`⚠️  Image ${index} too large (${(imageUrl.length / 1024 / 1024).toFixed(2)}MB), skipping`);
+      console.warn(`Image ${index} too large (${(imageUrl.length / 1024 / 1024).toFixed(2)}MB), skipping`);
       return;
     }
     
@@ -515,21 +497,17 @@ function processImages(parkingId, images) {
     db.query(imageQuery, [parkingId, imageUrl], (err) => {
       if (err) {
         console.error(`Error saving image ${index}:`, err);
-      } else {
-        console.log(`✅ Image ${index} saved for parking ${parkingId}`);
       }
     });
   });
 }
 
-// 4. Fetch Owner Dashboard Data (with all details)
+// Fetch Owner Dashboard Data (with all details)
 app.get('/api/dashboard/:ownerId', (req, res) => {
   const ownerId = parseInt(req.params.ownerId, 10);
   
-  console.log(`\n📊 Dashboard Request: ownerId = ${ownerId}`);
   
   if (isNaN(ownerId)) {
-    console.log('❌ Invalid owner ID');
     return res.status(400).json({ error: 'Invalid owner ID' });
   }
   
@@ -559,11 +537,10 @@ app.get('/api/dashboard/:ownerId', (req, res) => {
   
   db.query(parkingsQuery, [ownerId], (err, parkings) => {
     if (err) {
-      console.error('❌ Error fetching parkings:', err);
+      console.error('Error fetching parkings:', err);
       return res.status(500).json({ error: 'Database error' });
     }
     
-    console.log(`✅ Found ${parkings.length} parking spaces for owner ${ownerId}`);
     
     // Parse amenities, features, and images
     const formattedParkings = parkings.map(p => ({
@@ -575,23 +552,20 @@ app.get('/api/dashboard/:ownerId', (req, res) => {
     
     db.query(bookingsQuery, [ownerId], (err, bookings) => {
       if (err) {
-        console.error('❌ Error fetching bookings:', err);
+        console.error('Error fetching bookings:', err);
         return res.status(500).json({ error: 'Database error' });
       }
       
-      console.log(`✅ Found ${bookings.length} bookings for owner ${ownerId}`);
       
       const earnings = bookings
         .filter(b => b.payment_status ? b.payment_status === 'paid' : (b.status === 'completed' || b.status === 'confirmed'))
         .reduce((sum, b) => sum + parseFloat(b.total_price || 0), 0);
-      console.log(`💰 Total earnings: ${earnings}`);
-      console.log('📤 Sending response...\n');
       res.json({ parkings: formattedParkings, bookings, earnings });
     });
   });
 });
 
-// 5. Fetch All Active Parking Spaces (for Home/Driver Dashboard)
+// Fetch All Active Parking Spaces (for Home/Driver Dashboard)
 // Optional: filter by proximity if lat/lng provided
 app.get('/api/parking/all', (req, res) => {
   const { lat, lng, radius = 50 } = req.query; // radius in km
@@ -659,7 +633,7 @@ app.get('/api/parking/all', (req, res) => {
   });
 });
 
-// 6. Create a Booking
+// Create a Booking
 app.post('/api/bookings/create', (req, res) => {
   const { parking_space_id, user_id, start_time, duration_hours, total_price } = req.body;
 
@@ -746,7 +720,7 @@ app.post('/api/bookings/create', (req, res) => {
   });
 });
 
-// 4b. Fetch Driver Bookings
+// Fetch Driver Bookings
 app.get('/api/users/:id/bookings', (req, res) => {
   const userId = parseInt(req.params.id, 10);
   if (isNaN(userId)) return res.status(400).json({ error: 'Invalid user ID' });
@@ -769,7 +743,7 @@ app.get('/api/users/:id/bookings', (req, res) => {
   });
 });
 
-// 6b. Fetch single parking space
+// Fetch single parking space
 app.get('/api/parking/:id', (req, res) => {
   const parkingId = parseInt(req.params.id, 10);
   if (isNaN(parkingId)) return res.status(400).json({ error: 'Invalid parking ID' });
@@ -809,7 +783,7 @@ app.get('/api/parking/:id', (req, res) => {
   });
 });
 
-// 7. Create Razorpay Order
+// Create Razorpay Order
 app.post('/api/payments/create-order', (req, res) => {
   const { bookingId, amount } = req.body;
 
@@ -834,7 +808,7 @@ app.post('/api/payments/create-order', (req, res) => {
 
   razorpay.orders.create(options, (err, order) => {
     if (err) {
-      console.error('❌ Error creating Razorpay order:', err);
+      console.error('Error creating Razorpay order:', err);
       
       // Check if it's an authentication error
       if (err.statusCode === 401 || err.description === 'Authentication failed') {
@@ -852,7 +826,7 @@ app.post('/api/payments/create-order', (req, res) => {
     }
 
     if (!order || !order.id) {
-      console.error('❌ Invalid order response from Razorpay:', order);
+      console.error('Invalid order response from Razorpay:', order);
       return res.status(500).json({ 
         error: 'Invalid response from payment gateway',
         details: 'Order creation failed - no order ID returned' 
@@ -863,7 +837,7 @@ app.post('/api/payments/create-order', (req, res) => {
     const query = 'INSERT INTO payments (booking_id, razorpay_order_id, amount) VALUES (?, ?, ?)';
     db.query(query, [bookingId, order.id, amount], (dbErr) => {
       if (dbErr) {
-        console.error('❌ Error saving payment record:', dbErr);
+        console.error('Error saving payment record:', dbErr);
         return res.status(500).json({ 
           error: 'Database error',
           details: 'Failed to save payment record' 
@@ -880,7 +854,7 @@ app.post('/api/payments/create-order', (req, res) => {
   });
 });
 
-// 8. Verify Payment
+// Verify Payment
 app.post('/api/payments/verify', (req, res) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature, bookingId } = req.body;
   const normalizedBookingId = normalizeBookingId(bookingId);
@@ -954,7 +928,7 @@ app.post('/api/payments/verify', (req, res) => {
   }
 });
 
-// 9. Check Razorpay payment status for a booking
+// Check Razorpay payment status for a booking
 app.get('/api/payments/status/:bookingId', (req, res) => {
   const bookingId = normalizeBookingId(req.params.bookingId);
   if (!bookingId) {
@@ -1050,7 +1024,7 @@ app.get('/api/payments/status/:bookingId', (req, res) => {
   });
 });
 
-// 10. Process payout to owner
+// Process payout to owner
 app.post('/api/payments/payout', (req, res) => {
   const { bookingId, ownerId } = req.body;
 
@@ -1078,12 +1052,12 @@ app.post('/api/payments/payout', (req, res) => {
       const amount = bookingResults[0].total_price;
 
       // In a real implementation, you would:
-      // 1. Create a Razorpay contact for the owner
-      // 2. Create a fund account (UPI or bank)
-      // 3. Initiate a payout transfer
+      // Create a Razorpay contact for the owner
+      // Create a fund account (UPI or bank)
+      // Initiate a payout transfer
 
       // For now, just log the payout
-      console.log(`💰 Payout initiated: ₹${amount} to owner ${ownerId} via ${owner.upi_id || 'bank transfer'}`);
+      console.log(`Payout initiated: ₹${amount} to owner ${ownerId} via ${owner.upi_id || 'bank transfer'}`);
 
       // Update payment record
       const updateQuery = 'UPDATE payments SET status = ? WHERE booking_id = ?';
@@ -1095,7 +1069,7 @@ app.post('/api/payments/payout', (req, res) => {
   });
 });
 
-// 9b. Confirm Manual UPI Payment
+// Confirm Manual UPI Payment
 app.post('/api/payments/confirm-manual', (req, res) => {
   const { bookingId } = req.body;
   const normalizedBookingId = normalizeBookingId(bookingId);
@@ -1154,7 +1128,7 @@ app.post('/api/payments/confirm-manual', (req, res) => {
             db.query('UPDATE bookings SET qr_code = ? WHERE id = ?', [qrPayload, normalizedBookingId], (err5) => {
               if (err5) console.error('Error saving QR code:', err5);
 
-              console.log(`✅ Manual payment confirmed for booking ${normalizedBookingId}`);
+              console.log(`Manual payment confirmed for booking ${normalizedBookingId}`);
               res.json({
                 success: true,
                 message: 'Payment confirmed. Show this QR to owner for entry scan.',
@@ -1169,11 +1143,10 @@ app.post('/api/payments/confirm-manual', (req, res) => {
   });
 });
 
-// 10. Validate a Booking QR Code (for Owner's Scanner)
+// Validate a Booking QR Code (for Owner's Scanner)
 app.post('/api/bookings/validate-qr', (req, res) => {
   const { booking_id, parking_id, scan_type, owner_phone, scan_code } = req.body;
   
-  console.log(`\n🔐 QR Validation Request:`, { booking_id, parking_id, scan_type, scan_code });
   
   // Extract number if it has a BOOK prefix or demo suffix
   let idToSearch = booking_id;
@@ -1184,10 +1157,8 @@ app.post('/api/bookings/validate-qr', (req, res) => {
   
   // Convert to integer
   idToSearch = parseInt(idToSearch, 10);
-  console.log(`📌 Extracted booking ID: ${idToSearch} (type: ${typeof idToSearch})`);
   
   if (isNaN(idToSearch)) {
-    console.log(`❌ Invalid booking ID format: ${booking_id}`);
     return res.status(400).json({ error: 'Invalid booking ID format' });
   }
 
@@ -1206,12 +1177,11 @@ app.post('/api/bookings/validate-qr', (req, res) => {
   
   db.query(query, [idToSearch], (err, results) => {
     if (err) {
-      console.error(`❌ Database error looking up booking ${idToSearch}:`, err);
+      console.error(`Database error looking up booking ${idToSearch}:`, err);
       return res.status(500).json({ error: 'Database error', details: err.message });
     }
     
     if (results.length === 0) {
-      console.log(`❌ Booking not found: ID ${idToSearch}`);
       return res.json({ 
         valid: false, 
         message: `Booking ID ${idToSearch} not found. Please check the QR code and try again.` 
@@ -1219,21 +1189,18 @@ app.post('/api/bookings/validate-qr', (req, res) => {
     }
     
     const booking = results[0];
-    console.log(`✅ Booking found:`, { id: booking.id, status: booking.payment_status, used: booking.is_used });
     
     let savedQrPayload = null;
 
     try {
       savedQrPayload = extractQrPayload(tryParseJson(booking.qr_code));
-      console.log(`📋 QR Payload parsed:`, savedQrPayload);
     } catch (parseErr) {
-      console.warn(`⚠️ Could not parse QR payload:`, parseErr.message);
+      console.warn(`Could not parse QR payload:`, parseErr.message);
       savedQrPayload = null;
     }
     
     // Verify owner's phone number matches if provided (for owner scanning)
     if (owner_phone && booking.owner_phone !== owner_phone) {
-      console.log(`❌ Owner phone mismatch: expected ${booking.owner_phone}, got ${owner_phone}`);
       return res.json({ 
         valid: false, 
         message: 'Access Denied - Owner phone mismatch',
@@ -1243,7 +1210,7 @@ app.post('/api/bookings/validate-qr', (req, res) => {
     
     const bookingStartDate = parseBookingDateAsUTC(booking.start_time);
     if (!bookingStartDate) {
-      console.warn('⚠️ Could not parse booking.start_time as UTC:', booking.start_time);
+      console.warn('Could not parse booking.start_time as UTC:', booking.start_time);
     }
     const startTime = bookingStartDate ? bookingStartDate.getTime() : new Date(booking.start_time).getTime();
     const bookingEndTime = startTime + (booking.duration_hours * 3600000);
@@ -1270,7 +1237,6 @@ app.post('/api/bookings/validate-qr', (req, res) => {
     }
 
     if (booking.payment_status !== 'paid') {
-      console.log(`❌ Payment not completed: status=${booking.payment_status}`);
       return res.json({ valid: false, message: 'Access Denied - Payment not completed', booking });
     }
     
@@ -1286,7 +1252,6 @@ app.post('/api/bookings/validate-qr', (req, res) => {
 
     if (scan_type === 'entry') {
       if (booking.is_used) {
-        console.log(`❌ Entry already used for booking ${idToSearch}`);
         return res.json({ valid: false, message: 'Access Denied - QR already used for entry', booking });
       }
 
@@ -1295,24 +1260,16 @@ app.post('/api/bookings/validate-qr', (req, res) => {
         : '';
       const providedCode = scan_code ? String(scan_code).toUpperCase().replace(/\s+/g, '') : '';
 
-      console.log(`🔐 Entry Scan Code Validation:`);
-      console.log(`   Expected: '${expectedCode}' (${expectedCode.length} chars)`);
-      console.log(`   Provided: '${providedCode}' (${providedCode.length} chars)`);
-      console.log(`   QR Payload exists: ${!!savedQrPayload}`);
-      console.log(`   Match: ${expectedCode === providedCode}`);
 
       if (!expectedCode) {
-        console.log(`⚠️ QR code has no security code embedded`);
         return res.json({ valid: false, message: 'Error: QR code missing security code. Payment may not have completed properly.', booking });
       }
       
       if (!providedCode) {
-        console.log(`⚠️ No security code was provided by owner`);
         return res.json({ valid: false, message: 'Secure payment code not provided. Owner must scan the QR code fully or paste the code.', booking });
       }
       
       if (expectedCode !== providedCode) {
-        console.log(`❌ Code mismatch: Expected '${expectedCode}' but got '${providedCode}'`);
         return res.json({ 
           valid: false, 
           message: `Code mismatch. Expected: ${expectedCode} | Got: ${providedCode}`, 
@@ -1322,13 +1279,11 @@ app.post('/api/bookings/validate-qr', (req, res) => {
         });
       }
       
-      console.log(`✅ Code match! Approving entry...`);
       db.query('UPDATE bookings SET is_used = TRUE, status = "parked_scanning" WHERE id = ?', [idToSearch], (err2) => {
         if (err2) {
-          console.error('❌ Error updating booking:', err2);
+          console.error('Error updating booking:', err2);
           return res.status(500).json({ error: 'Database update failed' });
         }
-        console.log(`✅ Entry approved for booking ${idToSearch}`);
         res.json({ 
           valid: true, 
           message: 'Driver Verified - You can now enter. Status: Parked Scanning', 
@@ -1358,7 +1313,7 @@ app.post('/api/bookings/validate-qr', (req, res) => {
   });
 });
 
-// 11. Update a Parking Space (owner edit)
+// Update a Parking Space (owner edit)
 app.put('/api/parking/:id', (req, res) => {
   const parkingId = parseInt(req.params.id, 10);
   if (isNaN(parkingId)) return res.status(400).json({ error: 'Invalid parking ID' });
@@ -1410,7 +1365,7 @@ app.put('/api/parking/:id', (req, res) => {
   });
 });
 
-// 12. Get booked slots for a parking space (driver view)
+// Get booked slots for a parking space (driver view)
 app.get('/api/parking/:id/slots', (req, res) => {
   const parkingId = parseInt(req.params.id, 10);
   if (isNaN(parkingId)) return res.status(400).json({ error: 'Invalid parking ID' });

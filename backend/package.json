@@ -1,26 +1,23 @@
 {
-  "name": "backend",
+  "name": "parkkaror-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "migrate:owner-settings": "node migrate-owner-settings.js"
+    "dev": "node --watch server.js",
+    "setup-db": "node scripts/setup-db.js",
+    "migrate:db": "node scripts/migrate-db.js",
+    "migrate:payments": "node scripts/migrate-payments.js",
+    "migrate:security": "node scripts/migrate-security.js",
+    "migrate:owner-settings": "node scripts/migrate-owner-settings.js",
+    "migrate": "npm run migrate:db && npm run migrate:payments && npm run migrate:security && npm run migrate:owner-settings"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.20.0",
-    "qrcode": "^1.5.4",
     "razorpay": "^2.9.6"
   }
 }

@@ -1,29 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
+import axios from 'axios';
 import Splash from './pages/Splash';
 import Auth from './pages/Auth';
 import OTP from './pages/OTP';
-import Home from './pages/Home';
-import ParkingDetails from './pages/ParkingDetails';
-import Ticket from './pages/Ticket';
-import Scanner from './pages/Scanner';
-import Profile from './pages/Profile';
-import KYC from './pages/KYC';
-import Dashboard from './pages/Dashboard';
-import ListParking from './pages/ListParking';
-import AddRentalSpace from './pages/AddRentalSpace';
-import AccessSpace from './pages/AccessSpace';
-import Report from './pages/Report';
-import Bookings from './pages/Bookings';
-import Payments from './pages/Payments';
-import OwnerEarnings from './pages/OwnerEarnings';
-import OwnerSettings from './pages/OwnerSettings';
-import EditRentalSpace from './pages/EditRentalSpace';
-import PaymentScreen from './components/PaymentScreen';
-
 import { createBooking } from './services/bookingService';
+import { sendPhoneOtp, verifyPhoneOtp } from './services/otp';
 import { API_URL } from './utils/constants';
-import axios from 'axios';
-import { sendPhoneOtp, verifyPhoneOtp } from './services/firebase';
+
+const Home = lazy(() => import('./pages/Home'));
+const ParkingDetails = lazy(() => import('./pages/ParkingDetails'));
+const Ticket = lazy(() => import('./pages/Ticket'));
+const Scanner = lazy(() => import('./pages/Scanner'));
+const Profile = lazy(() => import('./pages/Profile'));
+const KYC = lazy(() => import('./pages/KYC'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ListParking = lazy(() => import('./pages/ListParking'));
+const AddRentalSpace = lazy(() => import('./pages/AddRentalSpace'));
+const EditRentalSpace = lazy(() => import('./pages/EditRentalSpace'));
+const AccessSpace = lazy(() => import('./pages/AccessSpace'));
+const Report = lazy(() => import('./pages/Report'));
+const Bookings = lazy(() => import('./pages/Bookings'));
+const Payments = lazy(() => import('./pages/Payments'));
+const OwnerEarnings = lazy(() => import('./pages/OwnerEarnings'));
+const OwnerSettings = lazy(() => import('./pages/OwnerSettings'));
+const PaymentScreen = lazy(() => import('./components/PaymentScreen'));
 
 function App() {
   const [appState, setAppState] = useState('splash');
@@ -45,19 +45,12 @@ function App() {
   const handleOTPVerify = async (otpCode) => {
     const role = loginRole === 'owner' ? 'owner' : 'driver';
     const postLoginState = role === 'owner' ? 'dashboard' : 'home';
-    const formattedPhone = `+91${phone}`;
 
-    try {
-      console.log(`🔐 Verifying OTP: phone=${formattedPhone}, role=${role}`);
-      await verifyPhoneOtp(phone, otpCode);
-    } catch (otpError) {
-      throw otpError;
-    }
+    await verifyPhoneOtp(phone, otpCode);
 
     try {
       const response = await axios.get(`${API_URL}/users/${phone}`);
       if (response.data) {
-        console.log(`✅ User found with ID: ${response.data.id}`);
         setUser({ ...response.data, role });
         setAppState(postLoginState);
         return;
@@ -112,8 +105,8 @@ function App() {
         timeSlot: bookingData.timeSlot,
         durationHours: bookingData.durationHours,
         price: bookingData.price,
-        status: 'pending_payment', // Explicitly set status
-        qrCode: null, // Explicitly set to null - will be set after payment confirmation
+        status: 'pending_payment',
+        qrCode: null,
         verificationCode: null
       };
       setCurrentBooking(booking);
@@ -125,11 +118,10 @@ function App() {
   };
 
   const handlePaymentSuccess = (qrCode, verificationCode) => {
-    // Update booking with QR code
     setCurrentBooking(prev => ({
       ...prev,
       status: 'booked',
-      qrCode: qrCode,
+      qrCode,
       verificationCode: verificationCode || prev?.verificationCode || null
     }));
     setAppState('ticket');
@@ -197,7 +189,7 @@ function App() {
             await axios.post(`${API_URL}/parking/list`, { ...data, owner_id: user.id });
             setAppState('dashboard');
           } catch (e) {
-            setAppState('dashboard'); // Fallback for success in demo
+            setAppState('dashboard');
           }
         }} 
       />
@@ -236,7 +228,9 @@ function App() {
 
   return (
     <div className="app-container">
-      {componentMap[appState] || componentMap.splash}
+      <Suspense fallback={null}>
+        {componentMap[appState] || componentMap.splash}
+      </Suspense>
     </div>
   );
 }

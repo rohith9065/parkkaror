@@ -110,7 +110,7 @@ export default function EditRentalSpace({ space, user, onBack, onSuccess }) {
           <div className="step-content fade-in">
 
             <div className="rental-section-card shadow-sm">
-              <h3>📍 Basic Information</h3>
+              <h3>Basic Information</h3>
 
               <div className="form-group-premium">
                 <label>SPACE NAME *</label>
@@ -166,7 +166,7 @@ export default function EditRentalSpace({ space, user, onBack, onSuccess }) {
             </div>
 
             <div className="rental-section-card shadow-sm pricing-card">
-              <h3>💰 Pricing & Capacity</h3>
+              <h3>Pricing & Capacity</h3>
 
               <div className="price-input-hero">
                 <label>PRICE PER HOUR</label>
@@ -248,7 +248,7 @@ export default function EditRentalSpace({ space, user, onBack, onSuccess }) {
             </div>
 
             <div className="rental-section-card shadow-sm">
-              <h3>🎁 Amenities</h3>
+              <h3>Amenities</h3>
               <div className="amenities-grid">
                 {amenitiesList.map(amenity => (
                   <div
@@ -264,7 +264,7 @@ export default function EditRentalSpace({ space, user, onBack, onSuccess }) {
             </div>
 
             <div className="rental-section-card shadow-sm">
-              <h3>✨ Special Features</h3>
+              <h3>Special Features</h3>
               <div className="features-grid">
                 {featuresList.map(feature => (
                   <div

@@ -1,55 +1,62 @@
 # ParkKaror
 
-## 1. Title
-ParkKaror - Smart Parking Rental System
+A parking rental web app. Drivers find and book nearby parking; owners list their spaces, get paid, and scan a QR ticket to let drivers in.
 
-## 2. Description
-ParkKaror is a parking rental app for drivers and parking owners. It helps users find nearby parking, book a slot, and use QR-based access while owners can list spaces and manage bookings.
+**Stack:** React + Vite, Leaflet (maps), Express, MySQL, Razorpay.
 
-## 3. Major Modules Present
-- Auth and OTP login
-- Home and parking discovery
-- Parking details and booking flow
-- QR code generation and scanner
-- Owner dashboard and parking listing
-- Reports, bookings, and earnings pages
-- Backend API and database scripts
+## Project layout
 
-## 4. Concepts Used
-- React with Vite
-- Component-based UI design
-- Location-based search using Leaflet and browser geolocation
-- QR code generation and verification
-- Firebase integration for auth and data
-- Razorpay for payments
-- Responsive mobile-first layout
-
-## 5. How to Run and Go With the Flow
-1. Install frontend dependencies from the project root:
-```bash
-npm install
+```
+├── src/
+│   ├── pages/         # one screen per file (+ its CSS)
+│   ├── components/    # shared UI pieces
+│   ├── services/      # API calls (bookings, parking) and dev OTP
+│   ├── hooks/
+│   └── utils/
+├── backend/
+│   ├── server.js      # Express API
+│   ├── db/schema.sql  # full database schema
+│   └── scripts/       # DB setup and migrations
+└── index.html
 ```
 
-2. Start the frontend:
-```bash
-npm run dev
-```
+## Getting started
 
-3. If you need the backend, install its dependencies first:
+You need Node 18+ and a MySQL server.
+
+### 1. Database and API
+
 ```bash
 cd backend
 npm install
-npm run dev
+cp .env.example .env      # fill in DB and Razorpay credentials
+npm run setup-db          # creates the database and tables
+npm run migrate           # adds payment/owner columns (safe to re-run)
+npm run dev               # API on http://localhost:5000
 ```
 
-4. Open the app in the browser from the Vite URL, usually `http://localhost:5173`.
+### 2. Web app
 
-5. Typical app flow:
-- Login with OTP
-- Find a parking space
-- Check details and book a slot
-- Complete payment if required
-- Get the QR code ticket
-- Scan QR at the parking entry
-- Owners can add spaces and track bookings from their dashboard
+```bash
+npm install
+cp .env.example .env      # only needed if the API isn't on localhost:5000
+npm run dev               # http://localhost:5173
+```
 
+`npm run build` creates a production build in `dist/`.
+
+## How it works
+
+1. Log in with your phone number. In development the OTP is shown in a browser alert; no SMS is sent.
+2. **Drivers** pick a spot on the map, choose a time slot, and pay with Razorpay (or manual UPI).
+3. After payment a QR ticket is issued.
+4. **Owners** add spaces with photos from the dashboard, track bookings and earnings, and scan the driver's QR at entry. Entry is allowed from 15 minutes before the booking until 60 minutes after it ends.
+
+## Environment variables
+
+| Where | Variable | Purpose |
+| --- | --- | --- |
+| root `.env` | `VITE_API_URL` | API base URL (default `http://localhost:5000/api`) |
+| `backend/.env` | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection |
+| `backend/.env` | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payments (use test keys locally) |
+| `backend/.env` | `PORT` | API port (default 5000) |

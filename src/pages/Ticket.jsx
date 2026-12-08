@@ -132,7 +132,7 @@ export default function Ticket({ booking, parking, onBack, onAccessSpace }) {
             </div>
 
             <div className="entry-instructions">
-              <h3 style={{ margin: '16px 0 12px', fontSize: '14px', fontWeight: '600', color: '#333' }}>✅ Next Steps:</h3>
+              <h3 style={{ margin: '16px 0 12px', fontSize: '14px', fontWeight: '600', color: '#333' }}>Next Steps:</h3>
               <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#555', lineHeight: '1.8' }}>
                 <li>Show this QR code to the parking owner</li>
                 <li>Owner will scan the QR using the ParkKaror app scanner</li>

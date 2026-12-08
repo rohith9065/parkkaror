@@ -84,7 +84,6 @@ export default function Scanner({ onBack }) {
       let qrData = {};
       let parseSuccess = false;
       
-      console.log('📥 Raw input:', input.substring(0, 100) + (input.length > 100 ? '...' : ''));
       
       // Try to parse as JSON first
       try {
@@ -99,7 +98,6 @@ export default function Scanner({ onBack }) {
           throw new Error('Unable to parse scanned QR payload as JSON');
         }
 
-        console.log('✅ Parsed as JSON:', parsed);
 
         const unwrapPayload = (value) => {
           if (typeof value === 'string') {
@@ -127,7 +125,6 @@ export default function Scanner({ onBack }) {
         };
         parseSuccess = true;
 
-        console.log('✅ Extracted QR data:', qrData);
       } catch (parseErr) {
         console.warn('⚠️ Not JSON. Treating entire input as booking ID.', parseErr);
         qrData = { bookingId: input, parkingId: null, scanCode: null };
@@ -144,9 +141,7 @@ export default function Scanner({ onBack }) {
         return;
       }
 
-      console.log('📤 Sending to backend:', { qrData, scanType });
       const validationResult = await validateQR(qrData, scanType);
-      console.log('📥 Backend response:', validationResult);
       
       setResult(validationResult);
     } catch (error) {

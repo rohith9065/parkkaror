@@ -143,7 +143,7 @@ export default function AccessSpace({ booking, parking, user, onBack }) {
 
         {/* Location Info */}
         <div className="access-location-card shadow-sm">
-          <h3>📍 Parking Location</h3>
+          <h3>Parking Location</h3>
           <div className="location-details">
             <div className="location-item">
               <span className="label">Name</span>
@@ -162,7 +162,7 @@ export default function AccessSpace({ booking, parking, user, onBack }) {
 
         {/* QR Code Display */}
         <div className="access-qr-card shadow-sm">
-          <h3>🔐 Your Access QR Code</h3>
+          <h3>Your Access QR Code</h3>
           <p className="qr-instructions">Show this QR code at the parking entrance</p>
           
           <div className="access-qr-display">
@@ -187,7 +187,7 @@ export default function AccessSpace({ booking, parking, user, onBack }) {
 
         {/* Access Code Display */}
         <div className="access-code-card shadow-sm">
-          <h3>🔑 Access Code</h3>
+          <h3>Access Code</h3>
           <div className="code-display">
             <code>{accessCode}</code>
             <button 
@@ -205,7 +205,7 @@ export default function AccessSpace({ booking, parking, user, onBack }) {
 
         {/* Parking Details */}
         <div className="access-details-card shadow-sm">
-          <h3>📋 Booking Details</h3>
+          <h3>Booking Details</h3>
           <div className="details-grid">
             <div className="detail-item">
               <span className="detail-label">Entry Time</span>
@@ -248,7 +248,7 @@ export default function AccessSpace({ booking, parking, user, onBack }) {
 
         {/* Instructions */}
         <div className="access-instructions-card">
-          <h3>📌 Instructions</h3>
+          <h3>Instructions</h3>
           <ol>
             <li>Show your QR code to the parking attendant</li>
             <li>If QR scanner not available, share your access code</li>

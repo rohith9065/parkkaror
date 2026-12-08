@@ -20,25 +20,20 @@ export default function Dashboard({ user, onBack, onNavigate, onLogout, onEditSp
         
         // Extract numeric user ID
         let userId = user.id;
-        console.log('📌 User ID raw:', user.id);
         if (typeof userId === 'string' && userId.includes('_')) {
           const numericId = parseInt(userId.split('_')[1], 10);
           if (!isNaN(numericId)) {
             userId = numericId;
           }
         }
-        console.log('📌 User ID parsed:', userId);
         
         // Try backend first
         try {
-          console.log(`🔍 Fetching dashboard data from: ${API_URL}/dashboard/${userId}`);
           const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000));
           const apiCall = axios.get(`${API_URL}/dashboard/${userId}`);
           const response = await Promise.race([apiCall, timeout]);
-          console.log('✅ Dashboard response received:', response.data);
           const data = response.data;
           setRentalSpaces(data.parkings || []);
-          console.log('✅ Parkings loaded:', data.parkings?.length || 0);
           
           const backendBookings = (data.bookings || []).map(b => ({
             ...b,
@@ -48,7 +43,6 @@ export default function Dashboard({ user, onBack, onNavigate, onLogout, onEditSp
             status: b.payment_status === 'paid' ? (b.status || 'confirmed') : 'pending_payment',
           }));
           setBookings(backendBookings);
-          console.log('✅ Bookings loaded:', backendBookings.length);
           setEarnings(data.earnings || 0);
         } catch (err) {
           console.warn('⚠️ Backend error:', err.message);

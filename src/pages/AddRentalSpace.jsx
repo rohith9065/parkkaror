@@ -63,7 +63,6 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
         
         // Compress as JPEG with 0.5 quality (more aggressive compression)
         const compressed = canvas.toDataURL('image/jpeg', 0.5);
-        console.log(`📸 Image compressed: ${(file.size / 1024).toFixed(2)}KB → ${(compressed.length / 1024).toFixed(2)}KB`);
         resolve(compressed);
       };
       img.onerror = () => reject(new Error('Failed to load image'));
@@ -191,9 +190,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
         createdAt: new Date().toISOString(),
       };
 
-      console.log('📤 Submitting rental space data:', spaceData);
       await addRentalSpace(spaceData);
-      console.log('✅ Rental space added successfully');
       
       setFormData({
         name: '',
@@ -260,7 +257,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
           {activeStep === 1 && (
             <div className="step-content fade-in">
               <div className="rental-section-card shadow-sm photo-section">
-                <h3>📸 Capture Your Space</h3>
+                <h3>Capture Your Space</h3>
                 <p className="section-subtitle">Take clear photos of your parking space to attract drivers</p>
                 
                 {/* Camera & Gallery Buttons */}
@@ -367,7 +364,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
             <div className="step-content fade-in">
               {/* Basic Info */}
               <div className="rental-section-card shadow-sm">
-                <h3>📍 Basic Information</h3>
+                <h3>Basic Information</h3>
                 
                 <div className="form-group-premium">
                   <label>SPACE NAME *</label>
@@ -433,7 +430,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
 
               {/* Pricing & Availability */}
               <div className="rental-section-card shadow-sm pricing-card">
-                <h3>💰 Pricing & Availability</h3>
+                <h3>Pricing & Availability</h3>
                 
                 <div className="price-input-hero">
                   <label>PRICE PER HOUR</label>
@@ -561,7 +558,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
             <div className="step-content fade-in">
               {/* Preview Summary */}
               <div className="rental-section-card shadow-sm preview-summary-card">
-                <h3>👁️ Preview</h3>
+                <h3>Preview</h3>
                 <div className="preview-mini-card">
                   {formData.images[0] && (
                     <img src={formData.images[0]} alt="Preview" className="preview-mini-img" />
@@ -581,7 +578,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
 
               {/* Amenities */}
               <div className="rental-section-card shadow-sm">
-                <h3>🎁 Amenities</h3>
+                <h3>Amenities</h3>
                 <div className="amenities-grid">
                   {amenitiesList.map((amenity) => (
                     <div 
@@ -598,7 +595,7 @@ export default function AddRentalSpace({ user, onBack, onSuccess }) {
 
               {/* Features */}
               <div className="rental-section-card shadow-sm">
-                <h3>✨ Special Features</h3>
+                <h3>Special Features</h3>
                 <div className="features-grid">
                   {featuresList.map((feature) => (
                     <div 

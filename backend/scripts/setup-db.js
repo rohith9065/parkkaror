@@ -139,11 +139,11 @@ db.connect((err) => {
       if (err) {
         console.error(`Error executing statement ${index}:`, err.message);
       } else {
-        console.log(`✓ Statement ${index + 1} executed`);
+        console.log(`Statement ${index + 1} executed`);
       }
       completed++;
       if (completed === statements.length) {
-        console.log('\n✅ Database schema setup complete!');
+        console.log('\nDatabase schema setup complete!');
         db.end();
         process.exit(0);
       }

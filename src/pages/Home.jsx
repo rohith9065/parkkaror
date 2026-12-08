@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getAllRentalSpaces } from '../services/parkingService';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useLocation } from '../hooks/useLocation';
 import ParkingCard from '../components/ParkingCard';
 import './Home.css';
